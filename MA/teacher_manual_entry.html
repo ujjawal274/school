@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+
+{% block styles %}
+<style>
+/* ===== Body ===== */
+body {
+    background: linear-gradient(135deg, #f0f4f8, #d9e2f3);
+    font-family: 'Arial', sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+/* ===== Header ===== */
+header {
+    background-color: #bf2d78;
+    color: white;
+    padding: 20px 0;
+    font-family: 'Poppins', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 40px;
+}
+
+header .navbar button {
+    background-color: white;
+    color: #bf2d78;
+    border: 2px solid #bf2d78;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-left: 10px;
+}
+
+header .navbar button:hover {
+    background-color: #bf2d78;
+    color: white;
+    transform: scale(1.05);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+}
+
+/* ===== Container ===== */
+.container {
+    max-width: 900px;
+    margin: 40px auto;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 30px 40px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    animation: fadeIn 1s ease;
+}
+
+/* ===== Headings ===== */
+h2 {
+    font-family: 'Poppins', sans-serif;
+    color: #2dbdbf;
+    margin-bottom: 20px;
+    text-align: center;
+    animation: fadeInDown 1s ease;
+}
+
+h4 {
+    margin-top: 25px;
+    color: #333;
+}
+
+/* ===== Form ===== */
+form label {
+    display: block;
+    margin: 15px 0;
+    font-weight: 500;
+}
+
+input[type="date"], select {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    transition: all 0.3s ease;
+}
+
+input[type="date"]:focus, select:focus {
+    border-color: #bf2d78;
+    outline: none;
+    box-shadow: 0 0 8px rgba(191, 45, 120, 0.3);
+}
+
+/* ===== Buttons ===== */
+button[type="submit"], #select-all, #deselect-all {
+    background-color: #bf2d78;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    margin: 10px 5px 20px 0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+button[type="submit"]:hover, #select-all:hover, #deselect-all:hover {
+    background-color: #a71d63;
+    transform: scale(1.05);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+}
+
+/* ===== Student List ===== */
+.student-row {
+    background-color: #f9f9f9;
+    margin: 8px 0;
+    padding: 10px 15px;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+}
+
+.student-row:hover {
+    background-color: #ffe6f0;
+    transform: translateX(5px);
+}
+
+/* ===== Form Status ===== */
+#form-status {
+    margin-top: 20px;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+/* ===== Animations ===== */
+@keyframes fadeIn {
+    from {opacity: 0;}
+    to {opacity: 1;}
+}
+
+@keyframes fadeInDown {
+    from {opacity: 0; transform: translateY(-20px);}
+    to {opacity: 1; transform: translateY(0);}
+}
+</style>
+{% endblock %}
+
+{% block title %}Manual Attendance{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<header>
+    School Portal
+    <div class="navbar">
+        <button onclick="window.location.href='/dashboard'">Dashboard</button>
+        <button onclick="window.location.href='/logout'">Logout</button>
+    </div>
+</header>
+
+<!-- Main Container -->
+<div class="container">
+    <a href="{{ url_for('teacher_dashboard') }}" style="color:#bf2d78; text-decoration:none;">&larr; Back to Dashboard</a>
+    <h2>Manual Attendance Entry</h2>
+    <p>Select the date, checkpoint, and students to mark as present.</p>
+    
+    <form id="manual-form">
+      <label>Date: <input type="date" id="manual-date" value="{{ today_date }}"></label>
+      <label>Checkpoint:
+        <select id="manual-checkpoint">
+          {% for cp in checkpoints %}
+          <option value="{{ cp }}">{{ cp }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Section:
+        <select id="section-select">
+          <option value="all">-- All Sections --</option>
+          {% for sec in sections %}
+          <option value="{{ sec }}">{{ sec }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <h4>Students</h4>
+      <button type="button" id="select-all">Select All</button>
+      <button type="button" id="deselect-all">Deselect All</button>
+      <div id="students-list">
+        {% for student in students %}
+        <div class="student-row" data-section="{{ student.section|default('Unassigned') }}">
+          <label>
+            <input type="checkbox" name="student" value="{{ student._id }}">
+            {{ student.username }} ({{ student.section|default('Unassigned') }})
+          </label>
+        </div>
+        {% endfor %}
+      </div>
+
+      <button type="submit">Mark Selected</button>
+    </form>
+    <div id="form-status"></div>
+</div>
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('manual-form');
+    const formStatus = document.getElementById('form-status');
+    const sectionSelect = document.getElementById('section-select');
+    const studentRows = document.querySelectorAll('.student-row');
+
+    sectionSelect.addEventListener('change', function() {
+        const selected = this.value;
+        studentRows.forEach(row => {
+            if (selected === 'all' || row.dataset.section === selected) {
+                row.style.display = 'block';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    });
+
+    document.getElementById('select-all').addEventListener('click', () => {
+        document.querySelectorAll('#students-list input[type=checkbox]')
+            .forEach(cb => cb.checked = true);
+    });
+    document.getElementById('deselect-all').addEventListener('click', () => {
+        document.querySelectorAll('#students-list input[type=checkbox]')
+            .forEach(cb => cb.checked = false);
+    });
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        formStatus.textContent = 'Submitting...';
+
+        const selected = Array.from(document.querySelectorAll('input[name="student"]:checked'))
+                            .map(cb => cb.value);
+
+        if (selected.length === 0) {
+            formStatus.textContent = 'Please select at least one student.';
+            return;
+        }
+
+        const payload = {
+            student_ids: selected,
+            date: document.getElementById('manual-date').value,
+            checkpoint: document.getElementById('manual-checkpoint').value
+        };
+
+        fetch('/api/manual_bulk_mark', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) {
+                formStatus.textContent = `Updated: ${data.updated.join(', ')} | Skipped: ${data.skipped.join(', ')}`;
+            } else {
+                formStatus.textContent = `Error: ${data.error}`;
+            }
+        })
+        .catch(() => {
+            formStatus.textContent = 'A network error occurred.';
+        });
+    });
+});
+</script>
+{% endblock %}
